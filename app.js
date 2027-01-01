@@ -313,6 +313,14 @@
       nameText.textContent = item.name;
       nameBtn.appendChild(nameText);
 
+      const archiveStatus = Logic.getArchiveStatus(item);
+      if (archiveStatus !== 'none') {
+        const archiveTag = document.createElement('span');
+        archiveTag.className = 'row-archive-tag ' + archiveStatus;
+        archiveTag.textContent = archiveStatus === 'full' ? '完全保管' : '保管';
+        nameBtn.appendChild(archiveTag);
+      }
+
       if (state.activeCategory === 'all') {
         const catTag = document.createElement('span');
         catTag.className = 'row-cat-tag ' + item.category;
