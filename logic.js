@@ -10,8 +10,6 @@
   'use strict';
 
   const STORAGE_KEY = 'reisou_hokanka_v1';
-  const MIN_YEAR = 2015;
-  const MAX_YEAR = 2027;
   const VALID_RARITIES = [5, 4, 3];
   const VALID_CATEGORIES = ['permanent', 'limited'];
 
@@ -36,51 +34,29 @@
     return getTotalCount(item) >= 5;
   }
 
-  function getDaysInMonth(year, month) {
-    const y = Number(year);
-    const m = Number(month);
-    if (!Number.isInteger(y) || !Number.isInteger(m) || m < 1 || m > 12) {
-      return 31;
+  function validateCeNo(raw) {
+    if (raw === '' || raw == null) {
+      return { ok: true, ceNo: null };
     }
-    return new Date(y, m, 0).getDate();
+    const str = String(raw).trim();
+    if (!str) {
+      return { ok: true, ceNo: null };
+    }
+    if (!/^\d+$/.test(str)) {
+      return { ok: false, error: '礼装No.は1以上の整数で入力してください。' };
+    }
+    const n = Number(str);
+    if (!Number.isInteger(n) || n < 1) {
+      return { ok: false, error: '礼装No.は1以上の整数で入力してください。' };
+    }
+    return { ok: true, ceNo: n };
   }
 
-  function pad2(n) {
-    return String(n).padStart(2, '0');
-  }
-
-  function hasFullReleaseDate(item) {
-    if (!item) return false;
-    const y = item.releaseYear;
-    const m = item.releaseMonth;
-    const d = item.releaseDay;
-    if (y == null || m == null || d == null || y === '' || m === '' || d === '') {
-      return false;
-    }
-    const yn = Number(y);
-    const mn = Number(m);
-    const dn = Number(d);
-    if (!Number.isInteger(yn) || !Number.isInteger(mn) || !Number.isInteger(dn)) {
-      return false;
-    }
-    if (yn < MIN_YEAR || yn > MAX_YEAR || mn < 1 || mn > 12) {
-      return false;
-    }
-    return dn >= 1 && dn <= getDaysInMonth(yn, mn);
-  }
-
-  function formatReleaseDate(item) {
-    if (!hasFullReleaseDate(item)) {
+  function formatCeNo(item) {
+    if (!item || !Number.isInteger(item.ceNo) || item.ceNo < 1) {
       return '';
     }
-    return `${Number(item.releaseYear)}/${pad2(Number(item.releaseMonth))}/${pad2(Number(item.releaseDay))}`;
-  }
-
-  function getReleaseDateSortValue(item) {
-    if (!hasFullReleaseDate(item)) {
-      return null;
-    }
-    return Number(item.releaseYear) * 10000 + Number(item.releaseMonth) * 100 + Number(item.releaseDay);
+    return `No.${item.ceNo}`;
   }
 
   function normalizeKana(str) {
@@ -100,35 +76,6 @@
     return 'ce_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 10);
   }
 
-  function validateReleaseDateFields(releaseYear, releaseMonth, releaseDay) {
-    const emptyY = releaseYear === '' || releaseYear == null;
-    const emptyM = releaseMonth === '' || releaseMonth == null;
-    const emptyD = releaseDay === '' || releaseDay == null;
-
-    if (emptyY && emptyM && emptyD) {
-      return { ok: true, releaseYear: null, releaseMonth: null, releaseDay: null };
-    }
-    if (emptyY || emptyM || emptyD) {
-      return { ok: false, error: '実装日を入力する場合は、年・月・日をすべて選択してください。' };
-    }
-
-    const y = Number(releaseYear);
-    const m = Number(releaseMonth);
-    const d = Number(releaseDay);
-
-    if (!Number.isInteger(y) || y < MIN_YEAR || y > MAX_YEAR) {
-      return { ok: false, error: `実装年は${MIN_YEAR}年〜${MAX_YEAR}年の範囲で選択してください。` };
-    }
-    if (!Number.isInteger(m) || m < 1 || m > 12) {
-      return { ok: false, error: '実装月は1月〜12月の範囲で選択してください。' };
-    }
-    const maxDay = getDaysInMonth(y, m);
-    if (!Number.isInteger(d) || d < 1 || d > maxDay) {
-      return { ok: false, error: `${y}年${m}月の日付は1日〜${maxDay}日の範囲で選択してください。` };
-    }
-    return { ok: true, releaseYear: y, releaseMonth: m, releaseDay: d };
-  }
-
   function createItem(input) {
     const data = input || {};
     const name = typeof data.name === 'string' ? data.name.trim() : '';
@@ -146,9 +93,9 @@
       return { ok: false, error: '区分（恒常・限定）を選択してください。' };
     }
 
-    const dateCheck = validateReleaseDateFields(data.releaseYear, data.releaseMonth, data.releaseDay);
-    if (!dateCheck.ok) {
-      return dateCheck;
+    const ceNoCheck = validateCeNo(data.ceNo);
+    if (!ceNoCheck.ok) {
+      return ceNoCheck;
     }
 
     const rawCount = data.initialCount === '' || data.initialCount == null ? 0 : Number(data.initialCount);
@@ -168,9 +115,7 @@
         yomigana: yomigana,
         rarity: rarity,
         category: category,
-        releaseYear: dateCheck.releaseYear,
-        releaseMonth: dateCheck.releaseMonth,
-        releaseDay: dateCheck.releaseDay,
+        ceNo: ceNoCheck.ceNo,
         ownedMlb: 0,
         ownedUnmlb: initialCount,
         archiveMlb: 0,
@@ -195,9 +140,9 @@
     if (!VALID_CATEGORIES.includes(category)) {
       return { ok: false, error: '区分（恒常・限定）を選択してください。' };
     }
-    const dateCheck = validateReleaseDateFields(data.releaseYear, data.releaseMonth, data.releaseDay);
-    if (!dateCheck.ok) {
-      return dateCheck;
+    const ceNoCheck = validateCeNo(data.ceNo);
+    if (!ceNoCheck.ok) {
+      return ceNoCheck;
     }
     return {
       ok: true,
@@ -206,9 +151,7 @@
         yomigana: typeof data.yomigana === 'string' ? data.yomigana.trim() : '',
         rarity: rarity,
         category: category,
-        releaseYear: dateCheck.releaseYear,
-        releaseMonth: dateCheck.releaseMonth,
-        releaseDay: dateCheck.releaseDay,
+        ceNo: ceNoCheck.ceNo,
         memo: typeof data.memo === 'string' ? data.memo.trim() : item.memo
       })
     };
@@ -331,13 +274,13 @@
         if (diff !== 0) return diff * dir;
         return compareKana(a, b);
       }
-      if (key === 'releaseDate') {
-        const da = getReleaseDateSortValue(a);
-        const db = getReleaseDateSortValue(b);
-        if (da === null && db === null) return compareKana(a, b);
-        if (da === null) return 1;
-        if (db === null) return -1;
-        if (da !== db) return (da - db) * dir;
+      if (key === 'ceNo') {
+        const na = Number.isInteger(a.ceNo) && a.ceNo >= 1 ? a.ceNo : null;
+        const nb = Number.isInteger(b.ceNo) && b.ceNo >= 1 ? b.ceNo : null;
+        if (na === null && nb === null) return compareKana(a, b);
+        if (na === null) return 1;
+        if (nb === null) return -1;
+        if (na !== nb) return (na - nb) * dir;
         return compareKana(a, b);
       }
       return compareKana(a, b) * dir;
@@ -360,14 +303,8 @@
     }
     const category = raw.category === 'limited' ? 'limited' : 'permanent';
 
-    let releaseYear = null;
-    let releaseMonth = null;
-    let releaseDay = null;
-    if (hasFullReleaseDate(raw)) {
-      releaseYear = Number(raw.releaseYear);
-      releaseMonth = Number(raw.releaseMonth);
-      releaseDay = Number(raw.releaseDay);
-    }
+    const ceNoCheck = validateCeNo(raw.ceNo);
+    const ceNo = ceNoCheck.ok ? ceNoCheck.ceNo : null;
 
     const ownedMlb = toNonNegInt(raw.ownedMlb, 0);
     const ownedUnmlb = toNonNegInt(raw.ownedUnmlb, 0);
@@ -382,9 +319,7 @@
         yomigana: typeof raw.yomigana === 'string' ? raw.yomigana.trim() : '',
         rarity: rarity,
         category: category,
-        releaseYear: releaseYear,
-        releaseMonth: releaseMonth,
-        releaseDay: releaseDay,
+        ceNo: ceNo,
         ownedMlb: ownedMlb,
         ownedUnmlb: ownedUnmlb,
         archiveMlb: archiveMlb,
@@ -443,17 +378,13 @@
 
   return {
     STORAGE_KEY: STORAGE_KEY,
-    MIN_YEAR: MIN_YEAR,
-    MAX_YEAR: MAX_YEAR,
     VALID_RARITIES: VALID_RARITIES,
     VALID_CATEGORIES: VALID_CATEGORIES,
     getTotalCount: getTotalCount,
     isMlb: isMlb,
-    getDaysInMonth: getDaysInMonth,
-    hasFullReleaseDate: hasFullReleaseDate,
-    formatReleaseDate: formatReleaseDate,
+    validateCeNo: validateCeNo,
+    formatCeNo: formatCeNo,
     normalizeKana: normalizeKana,
-    validateReleaseDateFields: validateReleaseDateFields,
     createItem: createItem,
     updateMetadata: updateMetadata,
     applyCountChange: applyCountChange,
