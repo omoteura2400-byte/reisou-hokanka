@@ -8,8 +8,8 @@
     { value: 'kana:desc', label: '五十音順（降順）' },
     { value: 'total:desc', label: '合計枚数（降順）' },
     { value: 'total:asc', label: '合計枚数（昇順）' },
-    { value: 'releaseDate:desc', label: '実装日（降順）' },
-    { value: 'releaseDate:asc', label: '実装日（昇順）' }
+    { value: 'ceNo:asc', label: '礼装No.（昇順）' },
+    { value: 'ceNo:desc', label: '礼装No.（降順）' }
   ];
 
   const RARITY_OPTIONS = [
@@ -23,30 +23,6 @@
     { value: 'limited', label: '限定' }
   ];
 
-  const YEAR_OPTIONS = [{ value: '', label: '未選択' }].concat(
-    Array.from({ length: Logic.MAX_YEAR - Logic.MIN_YEAR + 1 }, function (_, idx) {
-      const y = Logic.MIN_YEAR + idx;
-      return { value: String(y), label: `${y}年` };
-    })
-  );
-
-  const MONTH_OPTIONS = [{ value: '', label: '未選択' }].concat(
-    Array.from({ length: 12 }, function (_, idx) {
-      const m = idx + 1;
-      return { value: String(m), label: `${m}月` };
-    })
-  );
-
-  function buildDayOptions(year, month) {
-    const base = [{ value: '', label: '未選択' }];
-    if (!year || !month) return base;
-    const maxDay = Logic.getDaysInMonth(Number(year), Number(month));
-    for (let d = 1; d <= maxDay; d += 1) {
-      base.push({ value: String(d), label: `${d}日` });
-    }
-    return base;
-  }
-
   // ===== 状態 =====
   const state = {
     items: [],
@@ -59,10 +35,7 @@
     editingItemId: null,
     form: {
       rarity: '5',
-      category: 'permanent',
-      year: '',
-      month: '',
-      day: ''
+      category: 'permanent'
     },
     confirmCallback: null
   };
@@ -76,7 +49,12 @@
       const raw = localStorage.getItem(Logic.STORAGE_KEY);
       if (!raw) return [];
       const parsed = JSON.parse(raw);
-      return Array.isArray(parsed) ? parsed : [];
+      if (!Array.isArray(parsed)) return [];
+      return parsed.map(function (it) {
+        return Object.assign({}, it, {
+          ceNo: Number.isInteger(it.ceNo) && it.ceNo >= 1 ? it.ceNo : null
+        });
+      });
     } catch (e) {
       return [];
     }
@@ -355,11 +333,28 @@
       tdCount.textContent = `計${Logic.getTotalCount(item)}枚`;
       tr.appendChild(tdCount);
 
-      // 実装日
-      const tdDate = document.createElement('td');
-      tdDate.className = 'col-date';
-      tdDate.textContent = Logic.formatReleaseDate(item) || '—';
-      tr.appendChild(tdDate);
+      // 礼装No.
+      const tdCeNo = document.createElement('td');
+      tdCeNo.className = 'col-ceno';
+      tdCeNo.textContent = Logic.formatCeNo(item) || '—';
+      tr.appendChild(tdCeNo);
+
+      // 備考
+      const tdMemo = document.createElement('td');
+      tdMemo.className = 'col-memo';
+      if (item.memo) {
+        const memoDiv = document.createElement('div');
+        memoDiv.className = 'memo-cell-text';
+        memoDiv.textContent = item.memo;
+        memoDiv.title = item.memo;
+        tdMemo.appendChild(memoDiv);
+      } else {
+        const emptySpan = document.createElement('span');
+        emptySpan.className = 'memo-cell-empty';
+        emptySpan.textContent = '—';
+        tdMemo.appendChild(emptySpan);
+      }
+      tr.appendChild(tdMemo);
 
       tbody.appendChild(tr);
     });
@@ -407,9 +402,9 @@
     catPill.textContent = item.category === 'limited' ? '限定' : '恒常';
     catPill.className = 'meta-pill' + (item.category === 'limited' ? ' limited' : '');
 
-    const dateEl = document.getElementById('detail-release-date');
-    const dateStr = Logic.formatReleaseDate(item);
-    dateEl.textContent = dateStr ? `実装日：${dateStr}` : '実装日：未登録';
+    const ceNoEl = document.getElementById('detail-ce-no');
+    const ceNoStr = Logic.formatCeNo(item);
+    ceNoEl.textContent = ceNoStr ? `礼装No.：${ceNoStr}` : '礼装No.：未登録';
 
     const memoEl = document.getElementById('detail-memo');
     if (document.activeElement !== memoEl) {
@@ -455,20 +450,6 @@
   let sortDropdown;
   let regRarityDropdown;
   let regCategoryDropdown;
-  let regYearDropdown;
-  let regMonthDropdown;
-  let regDayDropdown;
-
-  function syncDateDropdowns() {
-    regYearDropdown.setValue(state.form.year);
-    regMonthDropdown.setValue(state.form.month);
-    regMonthDropdown.setDisabled(!state.form.year);
-
-    const canPickDay = Boolean(state.form.year && state.form.month);
-    regDayDropdown.setOptions(buildDayOptions(state.form.year, state.form.month));
-    regDayDropdown.setDisabled(!canPickDay);
-    regDayDropdown.setValue(state.form.day);
-  }
 
   function clearFormError() {
     const err = document.getElementById('reg-error');
@@ -493,18 +474,15 @@
 
     document.getElementById('reg-name').value = '';
     document.getElementById('reg-yomigana').value = '';
+    document.getElementById('reg-ce-no').value = '';
     document.getElementById('reg-count').value = '1';
     document.getElementById('reg-memo').value = '';
 
     state.form.rarity = String(state.activeRarity);
     state.form.category = state.activeCategory === 'limited' ? 'limited' : 'permanent';
-    state.form.year = '';
-    state.form.month = '';
-    state.form.day = '';
 
     regRarityDropdown.setValue(state.form.rarity);
     regCategoryDropdown.setValue(state.form.category);
-    syncDateDropdowns();
     clearFormError();
 
     document.getElementById('register-modal').classList.remove('hidden');
@@ -522,17 +500,14 @@
 
     document.getElementById('reg-name').value = item.name;
     document.getElementById('reg-yomigana').value = item.yomigana || '';
+    document.getElementById('reg-ce-no').value = item.ceNo != null ? String(item.ceNo) : '';
     document.getElementById('reg-memo').value = item.memo || '';
 
     state.form.rarity = String(item.rarity);
     state.form.category = item.category;
-    state.form.year = item.releaseYear ? String(item.releaseYear) : '';
-    state.form.month = item.releaseMonth ? String(item.releaseMonth) : '';
-    state.form.day = item.releaseDay ? String(item.releaseDay) : '';
 
     regRarityDropdown.setValue(state.form.rarity);
     regCategoryDropdown.setValue(state.form.category);
-    syncDateDropdowns();
     clearFormError();
 
     document.getElementById('register-modal').classList.remove('hidden');
@@ -553,9 +528,7 @@
       yomigana: document.getElementById('reg-yomigana').value,
       rarity: Number(state.form.rarity),
       category: state.form.category,
-      releaseYear: state.form.year || null,
-      releaseMonth: state.form.month || null,
-      releaseDay: state.form.day || null,
+      ceNo: document.getElementById('reg-ce-no').value.trim(),
       memo: document.getElementById('reg-memo').value
     };
 
@@ -713,54 +686,12 @@
       }
     });
 
-    regYearDropdown = createDropdown(document.getElementById('reg-year-dropdown'), {
-      options: YEAR_OPTIONS,
-      value: '',
-      placeholder: '年',
-      showPlaceholderWhenEmpty: true,
-      onChange: function (val) {
-        state.form.year = val;
-        if (!val) {
-          state.form.month = '';
-          state.form.day = '';
-        } else if (state.form.month && state.form.day) {
-          const maxDay = Logic.getDaysInMonth(Number(val), Number(state.form.month));
-          if (Number(state.form.day) > maxDay) {
-            state.form.day = '';
-          }
-        }
-        syncDateDropdowns();
-      }
-    });
-
-    regMonthDropdown = createDropdown(document.getElementById('reg-month-dropdown'), {
-      options: MONTH_OPTIONS,
-      value: '',
-      placeholder: '月',
-      showPlaceholderWhenEmpty: true,
-      disabled: true,
-      onChange: function (val) {
-        state.form.month = val;
-        if (!val) {
-          state.form.day = '';
-        } else if (state.form.day) {
-          const maxDay = Logic.getDaysInMonth(Number(state.form.year), Number(val));
-          if (Number(state.form.day) > maxDay) {
-            state.form.day = '';
-          }
-        }
-        syncDateDropdowns();
-      }
-    });
-
-    regDayDropdown = createDropdown(document.getElementById('reg-day-dropdown'), {
-      options: [{ value: '', label: '未選択' }],
-      value: '',
-      placeholder: '日',
-      showPlaceholderWhenEmpty: true,
-      disabled: true,
-      onChange: function (val) {
-        state.form.day = val;
+    // 登録モーダル内 礼装No.入力（数字のみ許可）
+    const regCeNoInput = document.getElementById('reg-ce-no');
+    regCeNoInput.addEventListener('input', function () {
+      const cleaned = sanitizeDigits(regCeNoInput.value);
+      if (regCeNoInput.value !== cleaned) {
+        regCeNoInput.value = cleaned;
       }
     });
 
