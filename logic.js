@@ -11,7 +11,7 @@
 
   const STORAGE_KEY = 'reisou_hokanka_v1';
   const VALID_RARITIES = [5, 4, 3];
-  const VALID_CATEGORIES = ['permanent', 'limited'];
+  const VALID_CATEGORIES = ['permanent', 'limited', 'bond', 'valentine'];
 
   function toNonNegInt(val, fallback) {
     const num = Number(val);
@@ -90,7 +90,7 @@
 
     const category = data.category;
     if (!VALID_CATEGORIES.includes(category)) {
-      return { ok: false, error: '区分（恒常・限定）を選択してください。' };
+      return { ok: false, error: '区分（恒常・限定・絆・バレンタイン）を選択してください。' };
     }
 
     const ceNoCheck = validateCeNo(data.ceNo);
@@ -138,7 +138,7 @@
     }
     const category = data.category;
     if (!VALID_CATEGORIES.includes(category)) {
-      return { ok: false, error: '区分（恒常・限定）を選択してください。' };
+      return { ok: false, error: '区分（恒常・限定・絆・バレンタイン）を選択してください。' };
     }
     const ceNoCheck = validateCeNo(data.ceNo);
     if (!ceNoCheck.ok) {
@@ -301,7 +301,7 @@
     if (!VALID_RARITIES.includes(rarity)) {
       return { ok: false, error: `「${name}」のレアリティが不正です（3・4・5のいずれか）。` };
     }
-    const category = raw.category === 'limited' ? 'limited' : 'permanent';
+    const category = VALID_CATEGORIES.includes(raw.category) ? raw.category : 'permanent';
 
     const ceNoCheck = validateCeNo(raw.ceNo);
     const ceNo = ceNoCheck.ok ? ceNoCheck.ceNo : null;
