@@ -34,6 +34,15 @@
     return getTotalCount(item) >= 5;
   }
 
+  function getArchiveStatus(item) {
+    if (!item) return 'none';
+    const owned = toNonNegInt(item.ownedMlb, 0) + toNonNegInt(item.ownedUnmlb, 0);
+    const archived = toNonNegInt(item.archiveMlb, 0) + toNonNegInt(item.archiveUnmlb, 0);
+    if (archived === 0) return 'none';
+    if (owned === 0) return 'full';
+    return 'partial';
+  }
+
   function validateCeNo(raw) {
     if (raw === '' || raw == null) {
       return { ok: true, ceNo: null };
@@ -382,6 +391,7 @@
     VALID_CATEGORIES: VALID_CATEGORIES,
     getTotalCount: getTotalCount,
     isMlb: isMlb,
+    getArchiveStatus: getArchiveStatus,
     validateCeNo: validateCeNo,
     formatCeNo: formatCeNo,
     normalizeKana: normalizeKana,
