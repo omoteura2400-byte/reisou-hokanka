@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>概念礼装保管課</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- ホーム画面 -->
+    <main id="home-view" class="view active" aria-label="ホーム画面">
+      <header class="home-header">
+        <h1 class="title-pill">概念礼装保管課</h1>
+      </header>
+
+      <nav class="rarity-tabs" role="tablist" aria-label="レアリティ選択">
+        <button type="button" class="rarity-tab active" role="tab" aria-selected="true" data-rarity="5">星5</button>
+        <button type="button" class="rarity-tab" role="tab" aria-selected="false" data-rarity="4">星4</button>
+        <button type="button" class="rarity-tab" role="tab" aria-selected="false" data-rarity="3">星3</button>
+      </nav>
+
+      <div class="toolbar">
+        <div class="category-filter" role="group" aria-label="区分絞り込み">
+          <button type="button" class="category-btn active" data-category="all">すべて</button>
+          <button type="button" class="category-btn" data-category="permanent">恒常</button>
+          <button type="button" class="category-btn" data-category="limited">限定</button>
+        </div>
+
+        <div class="sort-control" id="sort-dropdown-root"></div>
+      </div>
+
+      <section class="list-card" aria-label="概念礼装一覧">
+        <div class="list-scroll">
+          <table class="ce-table">
+            <thead>
+              <tr>
+                <th class="col-name">礼装名</th>
+                <th class="col-status">凸表示</th>
+                <th class="col-count">合計枚数</th>
+                <th class="col-date">実装日</th>
+              </tr>
+            </thead>
+            <tbody id="ce-list-body"></tbody>
+          </table>
+        </div>
+        <div id="empty-state" class="empty-state hidden">
+          <p class="empty-title">登録されている概念礼装がありません</p>
+          <p class="empty-desc">右下の「＋」ボタンから礼装を登録してください。</p>
+        </div>
+      </section>
+
+      <footer class="utility-bar">
+        <div class="backup-actions">
+          <button type="button" id="export-btn" class="utility-btn">バックアップ書き出し</button>
+          <button type="button" id="import-btn" class="utility-btn">バックアップ読み込み</button>
+          <input type="file" id="import-file-input" accept=".json,application/json" hidden>
+        </div>
+        <p class="storage-note">データはこのブラウザ内に自動保存されます</p>
+      </footer>
+
+      <button type="button" id="open-register-btn" class="fab-btn" aria-label="礼装を登録">
+        <svg viewBox="0 0 24 24" width="32" height="32" aria-hidden="true">
+          <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/>
+        </svg>
+      </button>
+    </main>
+
+    <!-- 礼装詳細画面 -->
+    <main id="detail-view" class="view" aria-label="礼装詳細画面">
+      <section class="detail-card">
+        <div class="detail-header">
+          <div class="detail-title-group">
+            <div class="detail-name-row">
+              <h2 id="detail-name" class="detail-name"></h2>
+              <span id="detail-stars" class="detail-stars" aria-label="レアリティ"></span>
+              <span id="detail-mlb-badge" class="status-badge"></span>
+            </div>
+            <div class="detail-meta-row">
+              <span id="detail-yomigana" class="detail-yomigana"></span>
+              <span id="detail-category-pill" class="meta-pill"></span>
+              <span id="detail-release-date" class="detail-date-text"></span>
+              <button type="button" id="edit-meta-btn" class="inline-edit-btn">基本情報を編集</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="detail-top-grid">
+          <div class="detail-memo-box">
+            <label for="detail-memo" class="field-label">備考</label>
+            <textarea id="detail-memo" class="memo-input" rows="2" placeholder="メモ・運用用途など"></textarea>
+          </div>
+          <div class="detail-total-box">
+            <span class="field-label">合計</span>
+            <div class="stepper-row">
+              <div class="stepper" data-field="total">
+                <input type="text" inputmode="numeric" pattern="[0-9]*" id="detail-input-total" class="stepper-input" aria-label="合計枚数">
+                <div class="stepper-arrows">
+                  <button type="button" class="stepper-btn up" data-field="total" data-delta="1" aria-label="合計を1増やす">△</button>
+                  <button type="button" class="stepper-btn down" data-field="total" data-delta="-1" aria-label="合計を1減らす">▽</button>
+                </div>
+              </div>
+              <span class="unit-text">枚</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="slot-rows">
+          <div class="slot-row">
+            <div class="slot-circle owned">所持<br>枠</div>
+            <div class="slot-fields">
+              <div class="slot-field">
+                <span class="slot-label">完凸</span>
+                <div class="stepper-row">
+                  <div class="stepper" data-field="ownedMlb">
+                    <input type="text" inputmode="numeric" pattern="[0-9]*" id="detail-input-ownedMlb" class="stepper-input" aria-label="所持枠 完凸枚数">
+                    <div class="stepper-arrows">
+                      <button type="button" class="stepper-btn up" data-field="ownedMlb" data-delta="1" aria-label="所持枠の完凸を1増やす">△</button>
+                      <button type="button" class="stepper-btn down" data-field="ownedMlb" data-delta="-1" aria-label="所持枠の完凸を1減らす">▽</button>
+                    </div>
+                  </div>
+                  <span class="unit-text">枚</span>
+                </div>
+              </div>
+              <div class="slot-field">
+                <span class="slot-label">未凸</span>
+                <div class="stepper-row">
+                  <div class="stepper" data-field="ownedUnmlb">
+                    <input type="text" inputmode="numeric" pattern="[0-9]*" id="detail-input-ownedUnmlb" class="stepper-input" aria-label="所持枠 未凸枚数">
+                    <div class="stepper-arrows">
+                      <button type="button" class="stepper-btn up" data-field="ownedUnmlb" data-delta="1" aria-label="所持枠の未凸を1増やす">△</button>
+                      <button type="button" class="stepper-btn down" data-field="ownedUnmlb" data-delta="-1" aria-label="所持枠の未凸を1減らす">▽</button>
+                    </div>
+                  </div>
+                  <span class="unit-text">枚</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="slot-row">
+            <div class="slot-circle archive">保管<br>庫</div>
+            <div class="slot-fields">
+              <div class="slot-field">
+                <span class="slot-label">完凸</span>
+                <div class="stepper-row">
+                  <div class="stepper" data-field="archiveMlb">
+                    <input type="text" inputmode="numeric" pattern="[0-9]*" id="detail-input-archiveMlb" class="stepper-input" aria-label="保管庫 完凸枚数">
+                    <div class="stepper-arrows">
+                      <button type="button" class="stepper-btn up" data-field="archiveMlb" data-delta="1" aria-label="保管庫の完凸を1増やす">△</button>
+                      <button type="button" class="stepper-btn down" data-field="archiveMlb" data-delta="-1" aria-label="保管庫の完凸を1減らす">▽</button>
+                    </div>
+                  </div>
+                  <span class="unit-text">枚</span>
+                </div>
+              </div>
+              <div class="slot-field">
+                <span class="slot-label">未凸</span>
+                <div class="stepper-row">
+                  <div class="stepper" data-field="archiveUnmlb">
+                    <input type="text" inputmode="numeric" pattern="[0-9]*" id="detail-input-archiveUnmlb" class="stepper-input" aria-label="保管庫 未凸枚数">
+                    <div class="stepper-arrows">
+                      <button type="button" class="stepper-btn up" data-field="archiveUnmlb" data-delta="1" aria-label="保管庫の未凸を1増やす">△</button>
+                      <button type="button" class="stepper-btn down" data-field="archiveUnmlb" data-delta="-1" aria-label="保管庫の未凸を1減らす">▽</button>
+                    </div>
+                  </div>
+                  <span class="unit-text">枚</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <p class="linkage-hint">※ 完凸の増減で未凸が5枚自動で増減／保管庫の増減で所持枠と1:1交換されます。</p>
+
+        <div class="detail-footer">
+          <button type="button" id="back-to-home-btn" class="secondary-btn">戻る</button>
+          <button type="button" id="delete-item-btn" class="danger-btn">この礼装を削除</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 礼装登録／基本情報編集モーダル -->
+  <div id="register-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="register-modal-title">
+    <div class="modal-panel">
+      <button type="button" id="close-register-modal-btn" class="modal-close-btn" aria-label="閉じる">×</button>
+      <h2 id="register-modal-title" class="modal-title">礼装登録</h2>
+
+      <form id="register-form" novalidate>
+        <div class="form-group">
+          <label for="reg-name" class="field-label">名前 <span class="required-mark">必須</span></label>
+          <input type="text" id="reg-name" class="text-input" placeholder="例：黒の聖杯" maxlength="100" required>
+        </div>
+
+        <div class="form-group">
+          <label for="reg-yomigana" class="field-label">よみがな（任意・五十音順用）</label>
+          <input type="text" id="reg-yomigana" class="text-input" placeholder="例：くろのせいはい" maxlength="100">
+        </div>
+
+        <div class="form-row-two">
+          <div class="form-group">
+            <span class="field-label">レアリティ</span>
+            <div id="reg-rarity-dropdown"></div>
+          </div>
+          <div class="form-group">
+            <span class="field-label">区分</span>
+            <div id="reg-category-dropdown"></div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <span class="field-label">実装日（年 → 月 → 日の順で選択・任意）</span>
+          <div class="date-dropdown-row">
+            <div id="reg-year-dropdown" class="date-dd"></div>
+            <div id="reg-month-dropdown" class="date-dd"></div>
+            <div id="reg-day-dropdown" class="date-dd"></div>
+          </div>
+        </div>
+
+        <div class="form-row-count-memo">
+          <div class="form-group" id="reg-count-group">
+            <label for="reg-count" class="field-label">所持枚数</label>
+            <div class="stepper-row">
+              <div class="stepper">
+                <input type="text" inputmode="numeric" pattern="[0-9]*" id="reg-count" class="stepper-input" value="1" aria-label="所持枚数">
+                <div class="stepper-arrows">
+                  <button type="button" class="stepper-btn up" id="reg-count-up" aria-label="所持枚数を1増やす">△</button>
+                  <button type="button" class="stepper-btn down" id="reg-count-down" aria-label="所持枚数を1減らす">▽</button>
+                </div>
+              </div>
+              <span class="unit-text">枚</span>
+            </div>
+          </div>
+          <div class="form-group form-group-grow">
+            <label for="reg-memo" class="field-label">備考</label>
+            <input type="text" id="reg-memo" class="text-input" placeholder="メモなど（任意）" maxlength="300">
+          </div>
+        </div>
+
+        <p id="reg-error" class="form-error hidden" role="alert"></p>
+
+        <div class="form-actions">
+          <button type="submit" id="reg-submit-btn" class="primary-btn">登録</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 確認モーダル -->
+  <div id="confirm-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title">
+    <div class="modal-panel modal-panel-sm">
+      <h2 id="confirm-modal-title" class="modal-title">確認</h2>
+      <p id="confirm-modal-message" class="confirm-message"></p>
+      <div class="confirm-actions">
+        <button type="button" id="confirm-cancel-btn" class="secondary-btn">キャンセル</button>
+        <button type="button" id="confirm-ok-btn" class="danger-btn">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- トースト通知 -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="logic.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
