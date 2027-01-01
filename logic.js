@@ -11,7 +11,7 @@
 
   const STORAGE_KEY = 'reisou_hokanka_v1';
   const VALID_RARITIES = [5, 4, 3];
-  const VALID_CATEGORIES = ['permanent', 'limited', 'bond', 'valentine'];
+  const VALID_CATEGORIES = ['permanent', 'limited', 'distributed', 'bond', 'valentine'];
 
   function toNonNegInt(val, fallback) {
     const num = Number(val);
@@ -99,7 +99,7 @@
 
     const category = data.category;
     if (!VALID_CATEGORIES.includes(category)) {
-      return { ok: false, error: '区分（恒常・限定・絆・バレンタイン）を選択してください。' };
+      return { ok: false, error: '区分（恒常・限定・配布・絆・バレンタイン）を選択してください。' };
     }
 
     const ceNoCheck = validateCeNo(data.ceNo);
@@ -147,7 +147,7 @@
     }
     const category = data.category;
     if (!VALID_CATEGORIES.includes(category)) {
-      return { ok: false, error: '区分（恒常・限定・絆・バレンタイン）を選択してください。' };
+      return { ok: false, error: '区分（恒常・限定・配布・絆・バレンタイン）を選択してください。' };
     }
     const ceNoCheck = validateCeNo(data.ceNo);
     if (!ceNoCheck.ok) {
