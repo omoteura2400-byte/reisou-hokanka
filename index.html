@@ -38,7 +38,8 @@
                 <th class="col-name">礼装名</th>
                 <th class="col-status">凸表示</th>
                 <th class="col-count">合計枚数</th>
-                <th class="col-date">実装日</th>
+                <th class="col-ceno">礼装No.</th>
+                <th class="col-memo">備考</th>
               </tr>
             </thead>
             <tbody id="ce-list-body"></tbody>
@@ -79,7 +80,7 @@
             <div class="detail-meta-row">
               <span id="detail-yomigana" class="detail-yomigana"></span>
               <span id="detail-category-pill" class="meta-pill"></span>
-              <span id="detail-release-date" class="detail-date-text"></span>
+              <span id="detail-ce-no" class="detail-ceno-text"></span>
               <button type="button" id="edit-meta-btn" class="inline-edit-btn">基本情報を編集</button>
             </div>
           </div>
@@ -209,16 +210,14 @@
           </div>
         </div>
 
-        <div class="form-group">
-          <span class="field-label">実装日（年 → 月 → 日の順で選択・任意）</span>
-          <div class="date-dropdown-row">
-            <div id="reg-year-dropdown" class="date-dd"></div>
-            <div id="reg-month-dropdown" class="date-dd"></div>
-            <div id="reg-day-dropdown" class="date-dd"></div>
+        <div class="form-row-two">
+          <div class="form-group">
+            <label for="reg-ce-no" class="field-label">礼装No.（任意）</label>
+            <div class="ceno-input-wrap">
+              <span class="ceno-prefix" aria-hidden="true">No.</span>
+              <input type="text" inputmode="numeric" pattern="[0-9]*" id="reg-ce-no" class="ceno-input" placeholder="例：34" maxlength="6">
+            </div>
           </div>
-        </div>
-
-        <div class="form-row-count-memo">
           <div class="form-group" id="reg-count-group">
             <label for="reg-count" class="field-label">所持枚数</label>
             <div class="stepper-row">
@@ -232,10 +231,11 @@
               <span class="unit-text">枚</span>
             </div>
           </div>
-          <div class="form-group form-group-grow">
-            <label for="reg-memo" class="field-label">備考</label>
-            <input type="text" id="reg-memo" class="text-input" placeholder="メモなど（任意）" maxlength="300">
-          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="reg-memo" class="field-label">備考</label>
+          <input type="text" id="reg-memo" class="text-input" placeholder="メモなど（任意）" maxlength="300">
         </div>
 
         <p id="reg-error" class="form-error hidden" role="alert"></p>
