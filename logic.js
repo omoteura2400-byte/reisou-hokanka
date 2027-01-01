@@ -11,7 +11,17 @@
 
   const STORAGE_KEY = 'reisou_hokanka_v1';
   const VALID_RARITIES = [5, 4, 3];
-  const VALID_CATEGORIES = ['permanent', 'limited', 'distributed', 'bond', 'valentine'];
+  const VALID_CATEGORIES = ['permanent', 'limited', 'distributed', 'bond', 'valentine', 'unavailable'];
+  const CATEGORIES_BY_RARITY = {
+    5: ['permanent', 'limited', 'distributed'],
+    4: ['permanent', 'limited', 'distributed', 'bond', 'valentine', 'unavailable'],
+    3: ['permanent', 'limited', 'distributed']
+  };
+
+  function getCategoriesForRarity(rarity) {
+    const list = CATEGORIES_BY_RARITY[Number(rarity)] || CATEGORIES_BY_RARITY[5];
+    return list.slice();
+  }
 
   function toNonNegInt(val, fallback) {
     const num = Number(val);
@@ -99,7 +109,10 @@
 
     const category = data.category;
     if (!VALID_CATEGORIES.includes(category)) {
-      return { ok: false, error: '区分（恒常・限定・配布・絆・バレンタイン）を選択してください。' };
+      return { ok: false, error: '区分を正しく選択してください。' };
+    }
+    if (!getCategoriesForRarity(rarity).includes(category)) {
+      return { ok: false, error: '選択したレアリティでは使用できない区分です。' };
     }
 
     const ceNoCheck = validateCeNo(data.ceNo);
@@ -147,7 +160,10 @@
     }
     const category = data.category;
     if (!VALID_CATEGORIES.includes(category)) {
-      return { ok: false, error: '区分（恒常・限定・配布・絆・バレンタイン）を選択してください。' };
+      return { ok: false, error: '区分を正しく選択してください。' };
+    }
+    if (!getCategoriesForRarity(rarity).includes(category)) {
+      return { ok: false, error: '選択したレアリティでは使用できない区分です。' };
     }
     const ceNoCheck = validateCeNo(data.ceNo);
     if (!ceNoCheck.ok) {
@@ -389,6 +405,8 @@
     STORAGE_KEY: STORAGE_KEY,
     VALID_RARITIES: VALID_RARITIES,
     VALID_CATEGORIES: VALID_CATEGORIES,
+    CATEGORIES_BY_RARITY: CATEGORIES_BY_RARITY,
+    getCategoriesForRarity: getCategoriesForRarity,
     getTotalCount: getTotalCount,
     isMlb: isMlb,
     getArchiveStatus: getArchiveStatus,
