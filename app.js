@@ -20,8 +20,17 @@
 
   const CATEGORY_OPTIONS = [
     { value: 'permanent', label: '恒常' },
-    { value: 'limited', label: '限定' }
+    { value: 'limited', label: '限定' },
+    { value: 'bond', label: '絆' },
+    { value: 'valentine', label: 'バレンタイン' }
   ];
+
+  function getCategoryLabel(category) {
+    const match = CATEGORY_OPTIONS.find(function (opt) {
+      return opt.value === category;
+    });
+    return match ? match.label : '恒常';
+  }
 
   // ===== 状態 =====
   const state = {
@@ -306,8 +315,8 @@
 
       if (state.activeCategory === 'all') {
         const catTag = document.createElement('span');
-        catTag.className = 'row-cat-tag' + (item.category === 'limited' ? ' limited' : '');
-        catTag.textContent = item.category === 'limited' ? '限定' : '恒常';
+        catTag.className = 'row-cat-tag ' + item.category;
+        catTag.textContent = getCategoryLabel(item.category);
         nameBtn.appendChild(catTag);
       }
 
@@ -399,8 +408,8 @@
     yomiganaEl.classList.toggle('hidden', !item.yomigana);
 
     const catPill = document.getElementById('detail-category-pill');
-    catPill.textContent = item.category === 'limited' ? '限定' : '恒常';
-    catPill.className = 'meta-pill' + (item.category === 'limited' ? ' limited' : '');
+    catPill.textContent = getCategoryLabel(item.category);
+    catPill.className = 'meta-pill ' + item.category;
 
     const ceNoEl = document.getElementById('detail-ce-no');
     const ceNoStr = Logic.formatCeNo(item);
@@ -479,7 +488,7 @@
     document.getElementById('reg-memo').value = '';
 
     state.form.rarity = String(state.activeRarity);
-    state.form.category = state.activeCategory === 'limited' ? 'limited' : 'permanent';
+    state.form.category = state.activeCategory !== 'all' ? state.activeCategory : 'permanent';
 
     regRarityDropdown.setValue(state.form.rarity);
     regCategoryDropdown.setValue(state.form.category);
