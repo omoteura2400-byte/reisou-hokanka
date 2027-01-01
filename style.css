@@ -282,8 +282,34 @@ button, input, textarea {
 
 .ce-name-btn:hover {
   color: var(--brand-dark);
+}
+
+.ce-name-btn:hover > span:first-child {
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+
+.row-archive-tag {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1.5px solid transparent;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.row-archive-tag.partial {
+  background: #e3f2fd;
+  border-color: #64b5f6;
+  color: #1565c0;
+}
+
+.row-archive-tag.full {
+  background: #0d47a1;
+  border-color: #08306b;
+  color: #ffffff;
 }
 
 .row-cat-tag {
