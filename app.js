@@ -21,6 +21,7 @@
   const CATEGORY_OPTIONS = [
     { value: 'permanent', label: '恒常' },
     { value: 'limited', label: '限定' },
+    { value: 'distributed', label: '配布' },
     { value: 'bond', label: '絆' },
     { value: 'valentine', label: 'バレンタイン' }
   ];
