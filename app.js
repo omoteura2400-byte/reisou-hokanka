@@ -23,8 +23,16 @@
     { value: 'limited', label: '限定' },
     { value: 'distributed', label: '配布' },
     { value: 'bond', label: '絆' },
-    { value: 'valentine', label: 'バレンタイン' }
+    { value: 'valentine', label: 'バレンタイン' },
+    { value: 'unavailable', label: '入手不可' }
   ];
+
+  function getCategoryOptionsForRarity(rarity) {
+    const allowed = Logic.getCategoriesForRarity(rarity);
+    return CATEGORY_OPTIONS.filter(function (opt) {
+      return allowed.includes(opt.value);
+    });
+  }
 
   function getCategoryLabel(category) {
     const match = CATEGORY_OPTIONS.find(function (opt) {
@@ -283,8 +291,16 @@
       btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
     });
 
+    const allowedCats = Logic.getCategoriesForRarity(state.activeRarity);
+    if (state.activeCategory !== 'all' && !allowedCats.includes(state.activeCategory)) {
+      state.activeCategory = 'all';
+    }
+
     document.querySelectorAll('.category-btn').forEach(function (btn) {
-      btn.classList.toggle('active', btn.dataset.category === state.activeCategory);
+      const cat = btn.dataset.category;
+      const visible = cat === 'all' || allowedCats.includes(cat);
+      btn.classList.toggle('hidden', !visible);
+      btn.classList.toggle('active', cat === state.activeCategory);
     });
 
     const filtered = Logic.filterItems(state.items, state.activeRarity, state.activeCategory);
@@ -481,6 +497,15 @@
     err.classList.remove('hidden');
   }
 
+  function syncCategoryDropdownForRarity(rarity) {
+    const allowed = Logic.getCategoriesForRarity(rarity);
+    regCategoryDropdown.setOptions(getCategoryOptionsForRarity(rarity));
+    if (!allowed.includes(state.form.category)) {
+      state.form.category = 'permanent';
+    }
+    regCategoryDropdown.setValue(state.form.category);
+  }
+
   function openRegisterModal() {
     closeAllDropdowns();
     state.modalMode = 'create';
@@ -500,7 +525,7 @@
     state.form.category = state.activeCategory !== 'all' ? state.activeCategory : 'permanent';
 
     regRarityDropdown.setValue(state.form.rarity);
-    regCategoryDropdown.setValue(state.form.category);
+    syncCategoryDropdownForRarity(Number(state.form.rarity));
     clearFormError();
 
     document.getElementById('register-modal').classList.remove('hidden');
@@ -525,7 +550,7 @@
     state.form.category = item.category;
 
     regRarityDropdown.setValue(state.form.rarity);
-    regCategoryDropdown.setValue(state.form.category);
+    syncCategoryDropdownForRarity(Number(state.form.rarity));
     clearFormError();
 
     document.getElementById('register-modal').classList.remove('hidden');
@@ -692,11 +717,12 @@
       placeholder: 'レアリティ',
       onChange: function (val) {
         state.form.rarity = val;
+        syncCategoryDropdownForRarity(Number(val));
       }
     });
 
     regCategoryDropdown = createDropdown(document.getElementById('reg-category-dropdown'), {
-      options: CATEGORY_OPTIONS,
+      options: getCategoryOptionsForRarity(Number(state.form.rarity)),
       value: state.form.category,
       placeholder: '区分',
       onChange: function (val) {
