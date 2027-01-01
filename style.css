@@ -329,6 +329,13 @@ button, input, textarea {
   border-color: #fcd34d;
 }
 
+.row-cat-tag.distributed,
+.meta-pill.distributed {
+  color: #0f766e;
+  background: #ccfbf1;
+  border-color: #5eead4;
+}
+
 .row-cat-tag.bond,
 .meta-pill.bond {
   color: #6d28d9;
