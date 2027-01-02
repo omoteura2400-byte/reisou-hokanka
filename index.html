@@ -114,7 +114,7 @@
           <div class="slot-row">
             <div class="slot-circle owned">所持<br>枠</div>
             <div class="slot-fields">
-              <div class="slot-field">
+              <div class="slot-field slot-field-mlb">
                 <span class="slot-label">完凸</span>
                 <div class="stepper-row">
                   <div class="stepper" data-field="ownedMlb">
@@ -128,7 +128,7 @@
                 </div>
               </div>
               <div class="slot-field">
-                <span class="slot-label">未凸</span>
+                <span class="slot-label slot-label-unmlb">未凸</span>
                 <div class="stepper-row">
                   <div class="stepper" data-field="ownedUnmlb">
                     <input type="text" inputmode="numeric" pattern="[0-9]*" id="detail-input-ownedUnmlb" class="stepper-input" aria-label="所持枠 未凸枚数">
@@ -146,7 +146,7 @@
           <div class="slot-row">
             <div class="slot-circle archive">保管<br>庫</div>
             <div class="slot-fields">
-              <div class="slot-field">
+              <div class="slot-field slot-field-mlb">
                 <span class="slot-label">完凸</span>
                 <div class="stepper-row">
                   <div class="stepper" data-field="archiveMlb">
@@ -160,7 +160,7 @@
                 </div>
               </div>
               <div class="slot-field">
-                <span class="slot-label">未凸</span>
+                <span class="slot-label slot-label-unmlb">未凸</span>
                 <div class="stepper-row">
                   <div class="stepper" data-field="archiveUnmlb">
                     <input type="text" inputmode="numeric" pattern="[0-9]*" id="detail-input-archiveUnmlb" class="stepper-input" aria-label="保管庫 未凸枚数">
@@ -176,7 +176,7 @@
           </div>
         </div>
 
-        <p class="linkage-hint">※ 完凸の増減で未凸が5枚自動で増減／保管庫の増減で所持枠と1:1交換されます。</p>
+        <p id="detail-linkage-hint" class="linkage-hint">※ 完凸の増減で未凸が5枚自動で増減／保管庫の増減で所持枠と1:1交換されます。</p>
 
         <div class="detail-footer">
           <button type="button" id="back-to-home-btn" class="secondary-btn">戻る</button>
