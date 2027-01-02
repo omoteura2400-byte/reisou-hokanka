@@ -354,11 +354,13 @@
       // 凸表示
       const tdStatus = document.createElement('td');
       tdStatus.className = 'col-status';
-      const mlb = Logic.isMlb(item);
-      const badge = document.createElement('span');
-      badge.className = 'status-badge ' + (mlb ? 'mlb' : 'unmlb');
-      badge.textContent = mlb ? '完凸' : '未凸';
-      tdStatus.appendChild(badge);
+      if (!Logic.isNoMlbCategory(item)) {
+        const mlb = Logic.isMlb(item);
+        const badge = document.createElement('span');
+        badge.className = 'status-badge ' + (mlb ? 'mlb' : 'unmlb');
+        badge.textContent = mlb ? '完凸' : '未凸';
+        tdStatus.appendChild(badge);
+      }
       tr.appendChild(tdStatus);
 
       // 合計枚数
@@ -474,10 +476,27 @@
       }
     });
 
-    const mlb = Logic.isMlb(item);
+    const noMlb = Logic.isNoMlbCategory(item);
+    document.querySelectorAll('#detail-view .slot-field-mlb').forEach(function (el) {
+      el.classList.toggle('hidden', noMlb);
+    });
+    document.querySelectorAll('#detail-view .slot-label-unmlb').forEach(function (el) {
+      el.textContent = noMlb ? '枚数' : '未凸';
+    });
+    const hintEl = document.getElementById('detail-linkage-hint');
+    if (hintEl) {
+      hintEl.textContent = noMlb
+        ? '※ 保管庫の増減で所持枠と1:1交換されます。'
+        : '※ 完凸の増減で未凸が5枚自動で増減／保管庫の増減で所持枠と1:1交換されます。';
+    }
+
     const badge = document.getElementById('detail-mlb-badge');
-    badge.className = 'status-badge ' + (mlb ? 'mlb' : 'unmlb');
-    badge.textContent = mlb ? '完凸' : '未凸';
+    badge.classList.toggle('hidden', noMlb);
+    if (!noMlb) {
+      const mlb = Logic.isMlb(item);
+      badge.className = 'status-badge ' + (mlb ? 'mlb' : 'unmlb');
+      badge.textContent = mlb ? '完凸' : '未凸';
+    }
   }
 
   // ===== 登録／編集モーダル =====
@@ -696,6 +715,20 @@
   // ===== 初期化 =====
   function init() {
     state.items = loadItems();
+
+    // 初回のみ：絆・バレンタインの既存登録枚数を一律1枚へ変換
+    try {
+      if (localStorage.getItem(Logic.MIGRATION_NO_MLB_KEY) !== 'done') {
+        const mig = Logic.migrateNoMlbItemsToSingle(state.items);
+        state.items = mig.items;
+        if (mig.changed) {
+          saveItems();
+        }
+        localStorage.setItem(Logic.MIGRATION_NO_MLB_KEY, 'done');
+      }
+    } catch (e) {
+      // localStorage無効時は無視
+    }
 
     // ホーム画面の並び順ドロップダウン
     sortDropdown = createDropdown(document.getElementById('sort-dropdown-root'), {
