@@ -10,8 +10,10 @@
   'use strict';
 
   const STORAGE_KEY = 'reisou_hokanka_v1';
+  const MIGRATION_NO_MLB_KEY = 'reisou_hokanka_mig_nomlb_v1';
   const VALID_RARITIES = [5, 4, 3];
   const VALID_CATEGORIES = ['permanent', 'limited', 'distributed', 'bond', 'valentine', 'unavailable'];
+  const NO_MLB_CATEGORIES = ['bond', 'valentine'];
   const CATEGORIES_BY_RARITY = {
     5: ['permanent', 'limited', 'distributed'],
     4: ['permanent', 'limited', 'distributed', 'bond', 'valentine', 'unavailable'],
@@ -40,7 +42,17 @@
     return (ownedMlb + archiveMlb) * 5 + ownedUnmlb + archiveUnmlb;
   }
 
+  function isNoMlbCategory(itemOrCategory) {
+    const cat = typeof itemOrCategory === 'string'
+      ? itemOrCategory
+      : (itemOrCategory && itemOrCategory.category);
+    return NO_MLB_CATEGORIES.includes(cat);
+  }
+
   function isMlb(item) {
+    if (isNoMlbCategory(item)) {
+      return false;
+    }
     return getTotalCount(item) >= 5;
   }
 
@@ -51,6 +63,40 @@
     if (archived === 0) return 'none';
     if (owned === 0) return 'full';
     return 'partial';
+  }
+
+  function normalizeNoMlbToSingle(item) {
+    if (!item || !isNoMlbCategory(item)) {
+      return item;
+    }
+    const wasFullArchive = getArchiveStatus(item) === 'full';
+    return Object.assign({}, item, {
+      ownedMlb: 0,
+      archiveMlb: 0,
+      ownedUnmlb: wasFullArchive ? 0 : 1,
+      archiveUnmlb: wasFullArchive ? 1 : 0
+    });
+  }
+
+  function migrateNoMlbItemsToSingle(items) {
+    const list = Array.isArray(items) ? items : [];
+    let changed = false;
+    const nextItems = list.map(function (it) {
+      if (!isNoMlbCategory(it)) {
+        return it;
+      }
+      const normalized = normalizeNoMlbToSingle(it);
+      if (
+        normalized.ownedMlb !== toNonNegInt(it.ownedMlb, 0) ||
+        normalized.archiveMlb !== toNonNegInt(it.archiveMlb, 0) ||
+        normalized.ownedUnmlb !== toNonNegInt(it.ownedUnmlb, 0) ||
+        normalized.archiveUnmlb !== toNonNegInt(it.archiveUnmlb, 0)
+      ) {
+        changed = true;
+      }
+      return normalized;
+    });
+    return { items: nextItems, changed: changed };
   }
 
   function validateCeNo(raw) {
@@ -169,20 +215,30 @@
     if (!ceNoCheck.ok) {
       return ceNoCheck;
     }
+    let nextItem = Object.assign({}, item, {
+      name: name,
+      yomigana: typeof data.yomigana === 'string' ? data.yomigana.trim() : '',
+      rarity: rarity,
+      category: category,
+      ceNo: ceNoCheck.ceNo,
+      memo: typeof data.memo === 'string' ? data.memo.trim() : item.memo
+    });
+    if (
+      isNoMlbCategory(nextItem) &&
+      (!isNoMlbCategory(item) || toNonNegInt(nextItem.ownedMlb, 0) > 0 || toNonNegInt(nextItem.archiveMlb, 0) > 0)
+    ) {
+      nextItem = normalizeNoMlbToSingle(nextItem);
+    }
     return {
       ok: true,
-      item: Object.assign({}, item, {
-        name: name,
-        yomigana: typeof data.yomigana === 'string' ? data.yomigana.trim() : '',
-        rarity: rarity,
-        category: category,
-        ceNo: ceNoCheck.ceNo,
-        memo: typeof data.memo === 'string' ? data.memo.trim() : item.memo
-      })
+      item: nextItem
     };
   }
 
   function applyCountChange(item, field, rawNextValue) {
+    if (isNoMlbCategory(item) && (field === 'ownedMlb' || field === 'archiveMlb')) {
+      return Object.assign({}, item);
+    }
     const nextItem = Object.assign({}, item);
     let ownedMlb = toNonNegInt(nextItem.ownedMlb, 0);
     let ownedUnmlb = toNonNegInt(nextItem.ownedUnmlb, 0);
@@ -331,10 +387,20 @@
     const ceNoCheck = validateCeNo(raw.ceNo);
     const ceNo = ceNoCheck.ok ? ceNoCheck.ceNo : null;
 
-    const ownedMlb = toNonNegInt(raw.ownedMlb, 0);
-    const ownedUnmlb = toNonNegInt(raw.ownedUnmlb, 0);
-    const archiveMlb = toNonNegInt(raw.archiveMlb, 0);
-    const archiveUnmlb = toNonNegInt(raw.archiveUnmlb, 0);
+    let ownedMlb = toNonNegInt(raw.ownedMlb, 0);
+    let ownedUnmlb = toNonNegInt(raw.ownedUnmlb, 0);
+    let archiveMlb = toNonNegInt(raw.archiveMlb, 0);
+    let archiveUnmlb = toNonNegInt(raw.archiveUnmlb, 0);
+    if (isNoMlbCategory(category)) {
+      if (ownedMlb > 0) {
+        ownedUnmlb += ownedMlb * 5;
+        ownedMlb = 0;
+      }
+      if (archiveMlb > 0) {
+        archiveUnmlb += archiveMlb * 5;
+        archiveMlb = 0;
+      }
+    }
 
     return {
       ok: true,
@@ -403,13 +469,18 @@
 
   return {
     STORAGE_KEY: STORAGE_KEY,
+    MIGRATION_NO_MLB_KEY: MIGRATION_NO_MLB_KEY,
     VALID_RARITIES: VALID_RARITIES,
     VALID_CATEGORIES: VALID_CATEGORIES,
+    NO_MLB_CATEGORIES: NO_MLB_CATEGORIES,
     CATEGORIES_BY_RARITY: CATEGORIES_BY_RARITY,
     getCategoriesForRarity: getCategoriesForRarity,
+    isNoMlbCategory: isNoMlbCategory,
     getTotalCount: getTotalCount,
     isMlb: isMlb,
     getArchiveStatus: getArchiveStatus,
+    normalizeNoMlbToSingle: normalizeNoMlbToSingle,
+    migrateNoMlbItemsToSingle: migrateNoMlbItemsToSingle,
     validateCeNo: validateCeNo,
     formatCeNo: formatCeNo,
     normalizeKana: normalizeKana,
